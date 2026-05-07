@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staalkraal CRM — Internal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #0a0d0b;
+  --bg2:      #0f1410;
+  --surface:  #141a15;
+  --surface2: #1a221b;
+  --border:   rgba(0,122,77,0.15);
+  --border2:  rgba(0,122,77,0.28);
+  --text:     #e8efe8;
+  --muted:    #7a9080;
+  --dim:      #3d5445;
+  --green:    #007A4D;
+  --green2:   #00a864;
+  --gold:     #FFB81C;
+  --gold2:    #ffd060;
+  --red:      #ff4f4f;
+  --blue:     #4f8eff;
+  --radius:   10px;
+  --sidebar:  220px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+
+/* ── LAYOUT ── */
+.app { display: flex; height: 100vh; overflow: hidden; }
+.sidebar {
+  width: var(--sidebar); flex-shrink: 0; background: var(--bg2);
+  border-right: 1px solid var(--border); display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.main { flex: 1; overflow-y: auto; background: var(--bg); }
+.page { padding: 1.75rem 2rem; display: none; }
+.page.active { display: block; }
+
+/* ── SIDEBAR ── */
+.sidebar-logo {
+  padding: 1.25rem 1rem; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-icon {
+  width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--green), var(--gold));
+  display: flex; align-items: center; justify-content: center;
+}
+.logo-icon svg { width: 16px; height: 16px; }
+.logo-text { line-height: 1.2; }
+.logo-name {
+  font-family: 'Barlow Condensed', sans-serif; font-weight: 700;
+  font-size: 15px; letter-spacing: .02em; color: var(--text);
+}
+.logo-sub { font-size: 10px; color: var(--muted); letter-spacing: .04em; }
+
+.nav { padding: 1rem 0.625rem; flex: 1; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border-radius: 8px; cursor: pointer;
+  font-size: 13px; font-weight: 500; color: var(--muted);
+  margin-bottom: 2px; transition: all .15s; border: 1px solid transparent;
+}
+.nav-item:hover { background: var(--surface); color: var(--text); }
+.nav-item.active {
+  background: rgba(0,122,77,0.15); color: var(--green2);
+  border-color: rgba(0,122,77,0.2);
+}
+.nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+.nav-divider { height: 1px; background: var(--border); margin: 8px 6px; }
+
+.sidebar-foot {
+  padding: 1rem; border-top: 1px solid var(--border);
+  font-size: 11px; color: var(--dim);
+  font-family: 'DM Mono', monospace;
+}
+.sa-strip {
+  height: 3px; display: flex;
+  background: linear-gradient(90deg, var(--green) 33%, var(--gold) 33%, var(--gold) 66%, #DE3831 66%);
+}
+
+/* ── PAGE HEADERS ── */
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 1.75rem; }
+.page-title {
+  font-family: 'Barlow Condensed', sans-serif; font-weight: 700;
+  font-size: 28px; letter-spacing: .02em; line-height: 1;
+}
+.page-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+/* ── CARDS / SURFACES ── */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1.25rem;
+}
+.card-sm { padding: .875rem 1rem; }
+
+/* ── STAT CARDS ── */
+.stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 1.5rem; }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1rem 1.25rem;
+  position: relative; overflow: hidden;
+}
+.stat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+}
+.stat-card.green::before { background: var(--green2); }
+.stat-card.gold::before { background: var(--gold); }
+.stat-card.blue::before { background: var(--blue); }
+.stat-card.red::before { background: #DE3831; }
+.stat-n {
+  font-family: 'Barlow Condensed', sans-serif; font-weight: 700;
+  font-size: 36px; line-height: 1; color: var(--text); margin-bottom: 4px;
+}
+.stat-l { font-size: 11px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.stat-icon {
+  position: absolute; right: 1rem; top: 50%; transform: translateY(-50%);
+  opacity: .08; font-size: 36px;
+}
+
+/* ── PIPELINE ── */
+.pipeline { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; margin-bottom: 1.5rem; }
+.pipe-col {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: .875rem;
+}
+.pipe-head {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  margin-bottom: .625rem; color: var(--muted);
+}
+.pipe-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.pipe-count {
+  font-family: 'Barlow Condensed', sans-serif; font-weight: 700;
+  font-size: 26px; color: var(--text);
+}
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 500;
+  cursor: pointer; border: none; font-family: inherit; transition: all .15s;
+  text-decoration: none; white-space: nowrap;
+}
+.btn-primary { background: var(--green2); color: #fff; }
+.btn-primary:hover { background: #00c875; }
+.btn-gold { background: var(--gold); color: #0a0d0b; font-weight: 600; }
+.btn-gold:hover { background: var(--gold2); }
+.btn-ghost {
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--border2);
+}
+.btn-ghost:hover { color: var(--text); border-color: var(--green2); }
+.btn-danger { background: rgba(255,79,79,.15); color: #ff7070; border: 1px solid rgba(255,79,79,.2); }
+.btn-danger:hover { background: rgba(255,79,79,.25); }
+.btn-wa { background: #25D366; color: #fff; font-size: 12px; padding: 6px 10px; }
+.btn-wa:hover { opacity: .85; }
+.btn-call { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); font-size: 12px; padding: 6px 10px; }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn svg { width: 14px; height: 14px; }
+
+/* ── FORM ELEMENTS ── */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.form-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.field { margin-bottom: 12px; }
+.field:last-child { margin-bottom: 0; }
+.label {
+  display: block; font-size: 11px; font-weight: 600;
+  color: var(--muted); margin-bottom: 5px;
+  text-transform: uppercase; letter-spacing: .05em;
+}
+.inp, .sel, .ta {
+  width: 100%; background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 8px 11px; font-size: 13px; color: var(--text);
+  font-family: inherit; transition: border .15s; outline: none;
+}
+.inp:focus, .sel:focus, .ta:focus { border-color: var(--green2); }
+.inp::placeholder, .ta::placeholder { color: var(--dim); }
+.ta { resize: vertical; min-height: 70px; }
+.sel option { background: var(--bg2); }
+
+/* ── LEAD TABLE ── */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th {
+  text-align: left; padding: 9px 12px;
+  font-size: 11px; font-weight: 600; color: var(--muted);
+  letter-spacing: .05em; text-transform: uppercase;
+  border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+td {
+  padding: 10px 12px; border-bottom: 1px solid var(--border);
+  vertical-align: middle; font-size: 13px;
+}
+tr:hover td { background: var(--surface2); }
+tr:last-child td { border-bottom: none; }
+.td-name { font-weight: 500; color: var(--text); }
+.td-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+/* ── BADGES ── */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border-radius: 100px;
+  font-size: 11px; font-weight: 600; letter-spacing: .02em;
+  white-space: nowrap;
+}
+.badge-new       { background: rgba(79,142,255,.12); color: #6fa0ff; border: 1px solid rgba(79,142,255,.2); }
+.badge-contacted { background: rgba(255,184,28,.12); color: #ffd060; border: 1px solid rgba(255,184,28,.2); }
+.badge-interested{ background: rgba(0,168,100,.15); color: #00d47e; border: 1px solid rgba(0,168,100,.25); }
+.badge-converted { background: rgba(0,122,77,.25); color: #00e688; border: 1px solid rgba(0,122,77,.4); }
+.badge-dead      { background: rgba(255,79,79,.1); color: #ff7070; border: 1px solid rgba(255,79,79,.2); }
+.badge-hot       { background: rgba(255,79,79,.12); color: #ff7070; border: 1px solid rgba(255,79,79,.2); }
+.badge-warm      { background: rgba(255,184,28,.12); color: #ffd060; border: 1px solid rgba(255,184,28,.2); }
+
+/* ── STATUS SELECT ── */
+.status-sel {
+  background: transparent; border: none; font-size: 12px; font-weight: 600;
+  color: inherit; cursor: pointer; font-family: inherit; outline: none;
+}
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.7);
+  display: none; align-items: center; justify-content: center; z-index: 100;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 14px; width: 100%; max-width: 540px;
+  max-height: 90vh; overflow-y: auto; padding: 1.5rem;
+}
+.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+.modal-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 22px; }
+.modal-close {
+  width: 28px; height: 28px; border-radius: 50%; background: var(--surface2);
+  border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 16px; color: var(--muted); transition: all .15s;
+}
+.modal-close:hover { color: var(--text); }
+
+/* ── FIND LEADS PAGE ── */
+.finder-form { max-width: 680px; }
+.finder-result-hint {
+  background: rgba(0,168,100,.08); border: 1px solid rgba(0,168,100,.2);
+  border-radius: var(--radius); padding: 1rem 1.25rem;
+  font-size: 13px; color: var(--muted); margin-top: 1rem; display: none;
+}
+.finder-result-hint.show { display: block; }
+.finder-result-hint strong { color: var(--green2); }
+
+/* ── RECENT ACTIVITY ── */
+.activity-list { display: flex; flex-direction: column; gap: 6px; }
+.activity-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 8px; background: var(--bg2);
+  font-size: 12px;
+}
+.activity-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.activity-text { flex: 1; color: var(--muted); }
+.activity-text strong { color: var(--text); }
+.activity-time { color: var(--dim); font-family: 'DM Mono', monospace; font-size: 11px; }
+
+/* ── FILTERS ROW ── */
+.filters { display: flex; align-items: center; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+.filter-btn {
+  padding: 5px 12px; border-radius: 100px; font-size: 12px; font-weight: 500;
+  cursor: pointer; border: 1px solid var(--border); background: transparent;
+  color: var(--muted); font-family: inherit; transition: all .15s;
+}
+.filter-btn.active { background: var(--green2); color: #fff; border-color: var(--green2); }
+.filter-btn:hover:not(.active) { border-color: var(--border2); color: var(--text); }
+
+/* ── EMPTY STATE ── */
+.empty {
+  text-align: center; padding: 3rem 1.5rem;
+  color: var(--dim); font-size: 13px;
+}
+.empty-icon { font-size: 32px; margin-bottom: .75rem; opacity: .4; }
+
+/* ── SEARCH BAR ── */
+.search-inp {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 7px 11px 7px 32px; font-size: 13px;
+  color: var(--text); font-family: inherit; outline: none;
+  width: 220px; transition: border .15s;
+}
+.search-inp:focus { border-color: var(--green2); }
+.search-wrap { position: relative; }
+.search-wrap svg {
+  position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+  width: 13px; height: 13px; color: var(--dim); pointer-events: none;
+}
+
+/* ── NOTES ── */
+.note-text {
+  font-size: 12px; color: var(--muted); max-width: 180px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 999;
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 10px; padding: .75rem 1.25rem; font-size: 13px;
+  display: flex; align-items: center; gap: 8px;
+  transform: translateY(80px); opacity: 0; transition: all .3s ease;
+  box-shadow: 0 8px 32px rgba(0,0,0,.4);
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green2); flex-shrink: 0; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+
+/* ── LINK BUTTONS ── */
+.link-btn {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 11px; padding: 3px 7px; border-radius: 5px;
+  border: 1px solid var(--border); color: var(--muted); text-decoration: none;
+  transition: all .15s; cursor: pointer;
+}
+.link-btn:hover { color: var(--text); border-color: var(--border2); }
+.link-g:hover { color: #4285F4; border-color: rgba(66,133,244,.3); }
+.link-m:hover { color: #34A853; border-color: rgba(52,168,83,.3); }
+.link-f:hover { color: #1877F2; border-color: rgba(24,119,242,.3); }
+
+/* ── SECTION TITLE ── */
+.sec-title {
+  font-size: 11px; font-weight: 600; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: .875rem;
+  display: flex; align-items: center; gap: 8px;
+}
+.sec-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── DASH GRID ── */
+.dash-grid { display: grid; grid-template-columns: 1fr 320px; gap: 16px; }
+
+/* ── PROGRESS BAR ── */
+.progress { height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; margin-top: 4px; }
+.progress-fill { height: 100%; border-radius: 2px; transition: width .6s ease; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sa-strip"></div>
+    <div class="sidebar-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </div>
+      <div class="logo-text">
+        <div class="logo-name">STAALKRAAL</div>
+        <div class="logo-sub">INTERNAL CRM</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-item active" onclick="nav('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" onclick="nav('finder')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Find Leads
+      </div>
+      <div class="nav-item" onclick="nav('leads')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        My Leads
+        <span id="leadCountBadge" style="margin-left:auto;background:var(--green);color:#fff;font-size:10px;padding:1px 6px;border-radius:100px;font-weight:600;"></span>
+      </div>
+      <div class="nav-divider"></div>
+      <div class="nav-item" onclick="openAddModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Add Lead
+      </div>
+    </nav>
+
+    <div class="sidebar-foot">
+      🇿🇦 Trades &amp; Automotive<br>
+      Digital Marketing · ZA
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ══ DASHBOARD ══ -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-head">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-sub">Welcome back — here's your outreach overview</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-ghost btn-sm" onclick="nav('finder')">Find leads</button>
+          <button class="btn btn-gold btn-sm" onclick="openAddModal()">+ Add lead</button>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="statsGrid"></div>
+
+      <div class="dash-grid">
+        <div>
+          <div class="sec-title">Lead pipeline</div>
+          <div class="pipeline" id="pipelineGrid"></div>
+
+          <div class="sec-title">Recent leads</div>
+          <div class="card" style="padding:0;overflow:hidden;">
+            <div id="recentLeadsTable">
+              <div class="empty"><div class="empty-icon">📋</div>No leads yet — go find some!</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-title">Activity feed</div>
+          <div class="card" style="padding:.875rem;margin-bottom:16px;">
+            <div id="activityFeed">
+              <div class="empty" style="padding:1.5rem 1rem;">
+                <div class="empty-icon">⚡</div>No activity yet
+              </div>
+            </div>
+          </div>
+
+          <div class="sec-title">Industry breakdown</div>
+          <div class="card card-sm" id="industryBreakdown">
+            <div class="empty" style="padding:1rem;">No data yet</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ FIND LEADS ══ -->
+    <div class="page" id="page-finder">
+      <div class="page-head">
+        <div>
+          <div class="page-title">Find Leads</div>
+          <div class="page-sub">Search for businesses to target — results appear below in the chat</div>
+        </div>
+      </div>
+
+      <div class="finder-form">
+        <div class="card" style="margin-bottom:1rem;">
+          <div class="form-grid">
+            <div class="field">
+              <label class="label">Business type</label>
+              <select class="sel" id="f-biz">
+                <option value="panel beaters">Panel beaters</option>
+                <option value="auto mechanics">Auto mechanics</option>
+                <option value="auto electricians">Auto electricians</option>
+                <option value="tyre fitment centres">Tyre fitment centres</option>
+                <option value="used car dealerships">Used car dealers</option>
+                <option value="spray painters">Spray painters</option>
+                <option value="brake and clutch specialists">Brake &amp; clutch shops</option>
+                <option value="plumbers">Plumbers</option>
+                <option value="electricians">Electricians</option>
+                <option value="building contractors">Building contractors</option>
+                <option value="welders and fabricators">Welders / fabricators</option>
+                <option value="HVAC and aircon">HVAC / aircon</option>
+                <option value="pest control">Pest control</option>
+                <option value="landscapers">Landscapers</option>
+                <option value="roofing contractors">Roofers</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="label">City or suburb</label>
+              <input class="inp" id="f-loc" type="text" placeholder="e.g. Boksburg, Centurion" value="Johannesburg" />
+            </div>
+          </div>
+          <div class="form-grid3">
+            <div class="field">
+              <label class="label">Number of leads</label>
+              <select class="sel" id="f-num">
+                <option value="5">5 leads</option>
+                <option value="8" selected>8 leads</option>
+                <option value="10">10 leads</option>
+                <option value="15">15 leads</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="label">Business size</label>
+              <select class="sel" id="f-size">
+                <option value="small independent owner-run">Small / owner-run</option>
+                <option value="any size">Any size</option>
+                <option value="medium established">Medium / established</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="label">Province</label>
+              <select class="sel" id="f-prov">
+                <option value="Gauteng">Gauteng</option>
+                <option value="Western Cape">Western Cape</option>
+                <option value="KwaZulu-Natal">KwaZulu-Natal</option>
+                <option value="Eastern Cape">Eastern Cape</option>
+                <option value="Limpopo">Limpopo</option>
+                <option value="Mpumalanga">Mpumalanga</option>
+                <option value="Free State">Free State</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-gold" style="width:100%;justify-content:center;" onclick="findLeads()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            Search for leads
+          </button>
+        </div>
+
+        <div class="card card-sm" style="margin-bottom:1rem;">
+          <div style="font-size:12px;color:var(--muted);line-height:1.65;">
+            <strong style="color:var(--text);">How it works:</strong> Click Search — Claude finds real businesses and posts the results <strong style="color:var(--green2);">directly below this tool in the chat</strong>. Each result includes Google, Maps &amp; Facebook links to get phone numbers. Then use the <strong style="color:var(--gold);">Add Lead</strong> button to save any you want to track.
+          </div>
+        </div>
+
+        <div class="finder-result-hint" id="finderHint">
+          ✅ <strong>Search sent!</strong> Scroll down in the chat to see your leads appearing. Use the <strong>+ Add Lead</strong> button to save them to your tracker.
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ MY LEADS ══ -->
+    <div class="page" id="page-leads">
+      <div class="page-head">
+        <div>
+          <div class="page-title">My Leads</div>
+          <div class="page-sub" id="leadsSubtitle">All saved leads</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input class="search-inp" id="leadsSearch" placeholder="Search leads..." oninput="renderLeads()" />
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="openAddModal()">+ Add Lead</button>
+        </div>
+      </div>
+
+      <div class="filters" id="statusFilters"></div>
+
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div class="table-wrap">
+          <div id="leadsTableWrap"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle">Add Lead</div>
+      <div class="modal-close" onclick="closeModal()">✕</div>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label class="label">Business name *</label>
+        <input class="inp" id="m-name" placeholder="e.g. Thabo's Panel Works" />
+      </div>
+      <div class="field">
+        <label class="label">Business type</label>
+        <input class="inp" id="m-type" placeholder="e.g. Panel beater" />
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label class="label">Suburb / area</label>
+        <input class="inp" id="m-area" placeholder="e.g. Soweto, Benrose" />
+      </div>
+      <div class="field">
+        <label class="label">Phone number</label>
+        <input class="inp" id="m-phone" placeholder="076 123 4567" />
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label class="label">Website</label>
+        <input class="inp" id="m-web" placeholder="https://..." />
+      </div>
+      <div class="field">
+        <label class="label">Status</label>
+        <select class="sel" id="m-status">
+          <option value="new">🔵 New</option>
+          <option value="contacted">🟡 Contacted</option>
+          <option value="interested">🟢 Interested</option>
+          <option value="converted">✅ Converted</option>
+          <option value="dead">❌ Dead</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label class="label">Social media</label>
+        <select class="sel" id="m-social">
+          <option value="none">🔥 No social media (hot lead)</option>
+          <option value="some">⚡ Has some social media</option>
+          <option value="active">✅ Active social media</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="label">Priority</label>
+        <select class="sel" id="m-priority">
+          <option value="hot">🔥 Hot</option>
+          <option value="warm">⚡ Warm</option>
+          <option value="cold">❄️ Cold</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label class="label">Notes</label>
+      <textarea class="ta" id="m-notes" placeholder="Any notes about this lead, what was discussed, follow-up reminders..."></textarea>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" id="modalSaveBtn" onclick="saveLead()">Save lead</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-dot"></div>
+  <span id="toastMsg">Saved</span>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  STORAGE
+// ══════════════════════════════════════════
+const STORAGE_KEY = 'staalkraal-leads-v2';
+const ACTIVITY_KEY = 'staalkraal-activity-v1';
+
+async function getLeads() {
+  try {
+    const r = await window.storage.get(STORAGE_KEY);
+    return r ? JSON.parse(r.value) : [];
+  } catch { return []; }
+}
+
+async function saveLeads(leads) {
+  await window.storage.set(STORAGE_KEY, JSON.stringify(leads));
+}
+
+async function getActivity() {
+  try {
+    const r = await window.storage.get(ACTIVITY_KEY);
+    return r ? JSON.parse(r.value) : [];
+  } catch { return []; }
+}
+
+async function addActivity(text) {
+  const acts = await getActivity();
+  acts.unshift({ text, time: Date.now() });
+  if (acts.length > 20) acts.pop();
+  await window.storage.set(ACTIVITY_KEY, JSON.stringify(acts));
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+// ══════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════
+function nav(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const items = { dashboard: 0, finder: 1, leads: 2 };
+  document.querySelectorAll('.nav-item')[items[page]]?.classList.add('active');
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'leads') renderLeads();
+}
+
+// ══════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════
+async function renderDashboard() {
+  const leads = await getLeads();
+  const activity = await getActivity();
+
+  const total = leads.length;
+  const hot = leads.filter(l => l.priority === 'hot').length;
+  const contacted = leads.filter(l => ['contacted','interested','converted'].includes(l.status)).length;
+  const converted = leads.filter(l => l.status === 'converted').length;
+
+  // Stats
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card green">
+      <div class="stat-n">${total}</div>
+      <div class="stat-l">Total leads</div>
+      <div class="stat-icon">👥</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-n">${hot}</div>
+      <div class="stat-l">Hot leads</div>
+      <div class="stat-icon">🔥</div>
+    </div>
+    <div class="stat-card gold">
+      <div class="stat-n">${contacted}</div>
+      <div class="stat-l">Contacted</div>
+      <div class="stat-icon">📞</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-n">${converted}</div>
+      <div class="stat-l">Converted</div>
+      <div class="stat-icon">✅</div>
+    </div>
+  `;
+
+  // Pipeline
+  const counts = { new:0, contacted:0, interested:0, converted:0, dead:0 };
+  leads.forEach(l => { if (counts[l.status] !== undefined) counts[l.status]++; });
+  const pipes = [
+    { key:'new',       label:'New',       color:'#4f8eff' },
+    { key:'contacted', label:'Contacted', color:'#FFB81C' },
+    { key:'interested',label:'Interested',color:'#00a864' },
+    { key:'converted', label:'Converted', color:'#00e688' },
+    { key:'dead',      label:'Dead',      color:'#ff7070' },
+  ];
+  document.getElementById('pipelineGrid').innerHTML = pipes.map(p => `
+    <div class="pipe-col">
+      <div class="pipe-head"><div class="pipe-dot" style="background:${p.color}"></div>${p.label}</div>
+      <div class="pipe-count">${counts[p.key]}</div>
+      <div class="progress"><div class="progress-fill" style="width:${total>0?Math.round(counts[p.key]/total*100):0}%;background:${p.color}"></div></div>
+    </div>
+  `).join('');
+
+  // Recent leads table
+  const recent = [...leads].sort((a,b) => b.createdAt - a.createdAt).slice(0, 6);
+  if (recent.length) {
+    document.getElementById('recentLeadsTable').innerHTML = `
+      <table>
+        <thead><tr><th>Business</th><th>Area</th><th>Phone</th><th>Status</th><th></th></tr></thead>
+        <tbody>${recent.map(l => `
+          <tr>
+            <td><div class="td-name">${l.name}</div><div class="td-sub">${l.type||''}</div></td>
+            <td style="color:var(--muted)">${l.area||'—'}</td>
+            <td style="font-family:'DM Mono',monospace;font-size:12px">${l.phone||'—'}</td>
+            <td>${statusBadge(l.status)}</td>
+            <td><button class="btn btn-ghost btn-sm" onclick="editLead('${l.id}')">Edit</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } else {
+    document.getElementById('recentLeadsTable').innerHTML = `<div class="empty"><div class="empty-icon">📋</div>No leads yet</div>`;
+  }
+
+  // Activity
+  if (activity.length) {
+    document.getElementById('activityFeed').innerHTML = `<div class="activity-list">${
+      activity.slice(0,8).map(a => `
+        <div class="activity-item">
+          <div class="activity-dot" style="background:var(--green2)"></div>
+          <div class="activity-text">${a.text}</div>
+          <div class="activity-time">${timeAgo(a.time)}</div>
+        </div>`).join('')}
+    </div>`;
+  }
+
+  // Industry breakdown
+  const types = {};
+  leads.forEach(l => { const t = l.type||'Unknown'; types[t] = (types[t]||0)+1; });
+  const sorted = Object.entries(types).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  if (sorted.length) {
+    document.getElementById('industryBreakdown').innerHTML = sorted.map(([type, count]) => `
+      <div style="margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
+          <span style="color:var(--text)">${type}</span>
+          <span style="color:var(--muted)">${count}</span>
+        </div>
+        <div class="progress"><div class="progress-fill" style="width:${Math.round(count/total*100)}%;background:var(--green2)"></div></div>
+      </div>`).join('');
+  }
+
+  // Badge count
+  document.getElementById('leadCountBadge').textContent = total || '';
+}
+
+// ══════════════════════════════════════════
+//  LEADS PAGE
+// ══════════════════════════════════════════
+let activeFilter = 'all';
+
+async function renderLeads() {
+  const allLeads = await getLeads();
+  const search = (document.getElementById('leadsSearch')?.value||'').toLowerCase();
+  const statuses = ['all','new','contacted','interested','converted','dead'];
+  const counts = { all: allLeads.length };
+  statuses.slice(1).forEach(s => { counts[s] = allLeads.filter(l=>l.status===s).length; });
+
+  document.getElementById('statusFilters').innerHTML = statuses.map(s => `
+    <button class="filter-btn ${activeFilter===s?'active':''}" onclick="setFilter('${s}')">
+      ${s==='all'?'All':s.charAt(0).toUpperCase()+s.slice(1)} (${counts[s]||0})
+    </button>`).join('');
+
+  let leads = allLeads;
+  if (activeFilter !== 'all') leads = leads.filter(l => l.status === activeFilter);
+  if (search) leads = leads.filter(l =>
+    (l.name||'').toLowerCase().includes(search) ||
+    (l.area||'').toLowerCase().includes(search) ||
+    (l.type||'').toLowerCase().includes(search) ||
+    (l.phone||'').includes(search)
+  );
+
+  document.getElementById('leadsSubtitle').textContent = `${leads.length} lead${leads.length!==1?'s':''}`;
+  document.getElementById('leadCountBadge').textContent = allLeads.length || '';
+
+  if (!leads.length) {
+    document.getElementById('leadsTableWrap').innerHTML = `<div class="empty"><div class="empty-icon">🔍</div>${search||activeFilter!=='all'?'No leads match your filter':'No leads yet — go find some!'}</div>`;
+    return;
+  }
+
+  const sorted = [...leads].sort((a,b) => b.createdAt - a.createdAt);
+  document.getElementById('leadsTableWrap').innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Business</th><th>Area</th><th>Phone</th>
+          <th>Social</th><th>Status</th><th>Notes</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${sorted.map(l => {
+          const cp = cleanPhone(l.phone);
+          const wa = cp ? 'https://wa.me/'+cp.replace('+','') : null;
+          const q = encodeURIComponent((l.name||'')+' '+(l.area||'Johannesburg'));
+          return `<tr>
+            <td>
+              <div class="td-name">${l.name}</div>
+              <div class="td-sub">${l.type||''} ${l.priority==='hot'?'🔥':l.priority==='warm'?'⚡':''}</div>
+            </td>
+            <td style="color:var(--muted);white-space:nowrap">${l.area||'—'}</td>
+            <td style="font-family:'DM Mono',monospace;font-size:12px;white-space:nowrap">${l.phone||'—'}</td>
+            <td>${l.social==='none'?'<span style="color:#ff7070;font-size:11px;">🔥 None</span>':l.social==='active'?'<span style="color:var(--green2);font-size:11px;">✅ Active</span>':'<span style="color:var(--gold);font-size:11px;">⚡ Some</span>'}</td>
+            <td>
+              <select class="badge status-sel badge-${l.status}" onchange="updateStatus('${l.id}', this.value)">
+                <option value="new" ${l.status==='new'?'selected':''}>🔵 New</option>
+                <option value="contacted" ${l.status==='contacted'?'selected':''}>🟡 Contacted</option>
+                <option value="interested" ${l.status==='interested'?'selected':''}>🟢 Interested</option>
+                <option value="converted" ${l.status==='converted'?'selected':''}>✅ Converted</option>
+                <option value="dead" ${l.status==='dead'?'selected':''}>❌ Dead</option>
+              </select>
+            </td>
+            <td><div class="note-text" title="${l.notes||''}">${l.notes||'—'}</div></td>
+            <td>
+              <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+                ${wa?`<a class="btn btn-wa btn-sm" href="${wa}" target="_blank">WA</a>`:''}
+                ${cp?`<a class="btn btn-call btn-sm" href="tel:${cp}">Call</a>`:''}
+                <a class="link-btn link-g" href="https://www.google.com/search?q=${q}+phone+number" target="_blank">G</a>
+                <a class="link-btn link-m" href="https://maps.google.com/?q=${q}" target="_blank">Maps</a>
+                <a class="link-btn link-f" href="https://www.facebook.com/search/top?q=${q}" target="_blank">FB</a>
+                <button class="btn btn-ghost btn-sm" onclick="editLead('${l.id}')">Edit</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteLead('${l.id}')">✕</button>
+              </div>
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+function setFilter(f) { activeFilter = f; renderLeads(); }
+
+// ══════════════════════════════════════════
+//  MODAL
+// ══════════════════════════════════════════
+let editingId = null;
+
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Add Lead';
+  document.getElementById('modalSaveBtn').textContent = 'Save lead';
+  ['m-name','m-type','m-area','m-phone','m-web','m-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('m-status').value = 'new';
+  document.getElementById('m-social').value = 'none';
+  document.getElementById('m-priority').value = 'hot';
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+async function editLead(id) {
+  const leads = await getLeads();
+  const l = leads.find(x => x.id === id);
+  if (!l) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = 'Edit Lead';
+  document.getElementById('modalSaveBtn').textContent = 'Update lead';
+  document.getElementById('m-name').value = l.name||'';
+  document.getElementById('m-type').value = l.type||'';
+  document.getElementById('m-area').value = l.area||'';
+  document.getElementById('m-phone').value = l.phone||'';
+  document.getElementById('m-web').value = l.website||'';
+  document.getElementById('m-notes').value = l.notes||'';
+  document.getElementById('m-status').value = l.status||'new';
+  document.getElementById('m-social').value = l.social||'none';
+  document.getElementById('m-priority').value = l.priority||'hot';
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modalOverlay')) return;
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+async function saveLead() {
+  const name = document.getElementById('m-name').value.trim();
+  if (!name) { showToast('Business name is required', true); return; }
+
+  const leads = await getLeads();
+  const lead = {
+    id: editingId || uid(),
+    name,
+    type: document.getElementById('m-type').value.trim(),
+    area: document.getElementById('m-area').value.trim(),
+    phone: document.getElementById('m-phone').value.trim(),
+    website: document.getElementById('m-web').value.trim(),
+    notes: document.getElementById('m-notes').value.trim(),
+    status: document.getElementById('m-status').value,
+    social: document.getElementById('m-social').value,
+    priority: document.getElementById('m-priority').value,
+    createdAt: editingId ? (leads.find(l=>l.id===editingId)?.createdAt || Date.now()) : Date.now(),
+    updatedAt: Date.now(),
+  };
+
+  if (editingId) {
+    const idx = leads.findIndex(l => l.id === editingId);
+    leads[idx] = lead;
+    await addActivity(`Updated <strong>${name}</strong>`);
+  } else {
+    leads.push(lead);
+    await addActivity(`Added <strong>${name}</strong> (${lead.type||'lead'})`);
+  }
+
+  await saveLeads(leads);
+  document.getElementById('modalOverlay').classList.remove('open');
+  showToast(editingId ? 'Lead updated ✓' : 'Lead saved ✓');
+  document.getElementById('leadCountBadge').textContent = leads.length || '';
+  if (document.getElementById('page-leads').classList.contains('active')) renderLeads();
+  if (document.getElementById('page-dashboard').classList.contains('active')) renderDashboard();
+}
+
+async function deleteLead(id) {
+  if (!confirm('Remove this lead?')) return;
+  const leads = await getLeads();
+  const l = leads.find(x => x.id === id);
+  const filtered = leads.filter(x => x.id !== id);
+  await saveLeads(filtered);
+  if (l) await addActivity(`Removed <strong>${l.name}</strong>`);
+  showToast('Lead removed');
+  renderLeads();
+}
+
+async function updateStatus(id, status) {
+  const leads = await getLeads();
+  const l = leads.find(x => x.id === id);
+  if (l) {
+    l.status = status; l.updatedAt = Date.now();
+    await saveLeads(leads);
+    await addActivity(`<strong>${l.name}</strong> → ${status}`);
+    showToast('Status updated ✓');
+    if (document.getElementById('page-dashboard').classList.contains('active')) renderDashboard();
+  }
+}
+
+// ══════════════════════════════════════════
+//  FIND LEADS (sendPrompt)
+// ══════════════════════════════════════════
+function findLeads() {
+  const biz  = document.getElementById('f-biz').value;
+  const loc  = document.getElementById('f-loc').value.trim() || 'Johannesburg';
+  const num  = document.getElementById('f-num').value;
+  const size = document.getElementById('f-size').value;
+  const prov = document.getElementById('f-prov').value;
+
+  const prompt = `Find me ${num} ${size} ${biz} businesses in ${loc}, ${prov}, South Africa for Staalkraal outreach.
+
+For each business find:
+- Business name (real SA businesses)
+- Suburb / area
+- Phone number (SA format — most important)
+- Website if they have one
+- Whether they have active social media (Facebook/Instagram)
+- Why they are a good lead for Staalkraal digital marketing
+- Google search link: https://www.google.com/search?q=BUSINESSNAME+${loc.replace(/ /g,'+')}+phone+number
+- Google Maps link: https://maps.google.com/?q=BUSINESSNAME+${loc.replace(/ /g,'+')}
+- Facebook search: https://www.facebook.com/search/top?q=BUSINESSNAME+${loc.replace(/ /g,'+')}
+
+Number them 1 to ${num}. Mark businesses with NO social media as 🔥 HOT LEAD. Use web search to find real businesses.`;
+
+  sendPrompt(prompt);
+
+  const hint = document.getElementById('finderHint');
+  hint.classList.add('show');
+  setTimeout(() => hint.classList.remove('show'), 8000);
+}
+
+// ══════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════
+function cleanPhone(p) {
+  if (!p || typeof p !== 'string') return null;
+  const d = p.replace(/\D/g,'');
+  if (d.length < 9) return null;
+  if (d.startsWith('27') && d.length >= 11) return '+'+d;
+  if (d.startsWith('0') && d.length === 10) return '+27'+d.slice(1);
+  if (d.length === 9) return '+27'+d;
+  return null;
+}
+
+function statusBadge(s) {
+  const map = {
+    new:'badge-new',contacted:'badge-contacted',
+    interested:'badge-interested',converted:'badge-converted',dead:'badge-dead'
+  };
+  const labels = { new:'New',contacted:'Contacted',interested:'Interested',converted:'Converted',dead:'Dead' };
+  return `<span class="badge ${map[s]||'badge-new'}">${labels[s]||s}</span>`;
+}
+
+function timeAgo(ts) {
+  const s = Math.floor((Date.now()-ts)/1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s/60)+'m ago';
+  if (s < 86400) return Math.floor(s/3600)+'h ago';
+  return Math.floor(s/86400)+'d ago';
+}
+
+let toastTimer;
+function showToast(msg, isError=false) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.querySelector('.toast-dot').style.background = isError ? 'var(--red)' : 'var(--green2)';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+renderDashboard();
+</script>
+</body>
+</html>
